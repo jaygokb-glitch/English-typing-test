@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Speed Test</title>
+    <!-- Load Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font family -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Custom styles for typing text rendering */
+        #typing-text-display span {
+            transition: color 0.1s, background-color 0.1s;
+            display: inline-block; /* Essential for spacing and cursor animation */
+        }
+
+        .correct {
+            color: #059669; /* emerald-600 */
+        }
+
+        .incorrect {
+            color: #dc2626; /* red-600 */
+            background-color: #fee2e2; /* red-100 */
+            border-radius: 2px;
+            padding-top: 2px;
+            margin-top: -2px;
+        }
+
+        .current {
+            border-left: 2px solid #3b82f6; /* blue-500 cursor effect */
+            background-color: #f3f4f6; /* Neutral background for current char */
+            animation: blink 1s step-end infinite;
+        }
+
+        .dark .current {
+            border-left: 2px solid #60a5fa; /* blue-400 cursor effect in dark mode */
+            background-color: #1f2937; /* Dark background for current char */
+        }
+
+        .dark .incorrect {
+            color: #f87171; /* red-400 */
+            background-color: #450a0a; /* red-950 */
+        }
+
+        @keyframes blink {
+            from, to { border-color: transparent }
+            50% { border-color: #3b82f6; }
+        }
+
+        .dark @keyframes blink {
+            from, to { border-color: transparent }
+            50% { border-color: #60a5fa; }
+        }
+
+        #typing-text-display {
+            overflow-y: auto;
+            max-height: 200px;
+            transition: background-color 0.3s;
+            cursor: text;
+        }
+
+        #custom-text-input {
+            resize: none;
+            min-height: 150px;
+        }
+    </style>
+    <script>
+        // Theme initialization
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-100 min-h-screen p-4 flex flex-col items-center">
+
+    <div id="app" class="w-full max-w-4xl mx-auto py-8">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-blue-600 dark:text-blue-400">Advanced Typing Test</h1>
+            <p class="mt-2 text-gray-500 dark:text-gray-400">Timed Sprints or Long-Form Practice</p>
+        </header>
+
+        <!-- Mode Toggle -->
+        <button id="theme-toggle" class="absolute top-4 right-4 p-2 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+            <svg id="moon-icon" class="h-6 w-6 text-gray-800 dark:text-gray-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+            <svg id="sun-icon" class="h-6 w-6 text-gray-800 dark:text-gray-100 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+        </button>
+
+        <!-- Mode Selection -->
+        <div class="mb-6 p-4 bg-white dark:bg-gray-800 rounded-lg shadow-md flex justify-center space-x-6">
+            <label class="flex items-center space-x-2 cursor-pointer">
+                <input type="radio" name="mode" value="timed" id="mode-timed" checked class="form-radio text-blue-600 h-5 w-5">
+                <span class="text-lg font-medium">Timed Test</span>
+            </label>
+            <label class="flex items-center space-x-2 cursor-pointer">
+                <input type="radio" name="mode" value="practice" id="mode-practice" class="form-radio text-blue-600 h-5 w-5">
+                <span class="text-lg font-medium">Long Text / Custom Practice</span>
+            </label>
+        </div>
+
+        <!-- Controls and Timer Display -->
+        <div class="flex flex-wrap items-center justify-between mb-6 p-4 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+            
+            <!-- Timed Mode Controls -->
+            <div id="timed-controls" class="flex space-x-2 mb-4 md:mb-0">
+                <button data-time="15" class="time-option bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200 px-4 py-2 rounded-lg font-semibold hover:bg-blue-200 dark:hover:bg-blue-700 transition-colors shadow-sm">15s</button>
+                <button data-time="30" class="time-option bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-600 transition-colors shadow-md">30s</button>
+                <button data-time="60" class="time-option bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200 px-4 py-2 rounded-lg font-semibold hover:bg-blue-200 dark:hover:bg-blue-700 transition-colors shadow-sm">60s</button>
+                <button data-time="120" class="time-option bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200 px-4 py-2 rounded-lg font-semibold hover:bg-blue-200 dark:hover:bg-blue-700 transition-colors shadow-sm">120s</button>
+            </div>
+
+            <!-- Practice Mode Controls -->
+            <div id="practice-controls" class="flex flex-col space-y-3 md:space-y-0 md:flex-row md:space-x-4 hidden">
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Text Source:</span>
+                    <button data-source="auto" class="source-option bg-blue-500 text-white px-3 py-1 rounded-lg font-semibold hover:bg-blue-600 shadow-md">Auto (Pages)</button>
+                    <button data-source="custom" class="source-option bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200 px-3 py-1 rounded-lg font-semibold hover:bg-blue-200 dark:hover:bg-blue-700 shadow-sm">Custom Text</button>
+                </div>
+
+                <div id="long-text-options" class="flex items-center space-x-2">
+                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Length:</span>
+                    <button data-pages="1" class="length-option bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200 px-3 py-1 rounded-lg font-semibold hover:bg-blue-200 dark:hover:bg-blue-700 shadow-sm">1 Page</button>
+                    <button data-pages="2" class="length-option bg-blue-500 text-white px-3 py-1 rounded-lg font-semibold hover:bg-blue-600 shadow-md">2 Pages</button>
+                    <button data-pages="3" class="length-option bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200 px-3 py-1 rounded-lg font-semibold hover:bg-blue-200 dark:hover:bg-blue-700 shadow-sm">3 Pages</button>
+                </div>
+            </div>
+
+            <!-- Real-time Stats -->
+            <div class="flex space-x-6 text-lg font-medium mt-4 md:mt-0">
+                <div class="text-center">
+                    <span id="wpm-display" class="block text-2xl font-bold text-green-600 dark:text-green-400">0</span>
+                    <span class="text-sm text-gray-500 dark:text-gray-400">WPM</span>
+                </div>
+                <div class="text-center">
+                    <span id="accuracy-display" class="block text-2xl font-bold text-purple-600 dark:text-purple-400">100%</span>
+                    <span class="text-sm text-gray-500 dark:text-gray-400">Accuracy</span>
+                </div>
+                <!-- Timer is only visible in Timed Mode -->
+                <div id="timer-box" class="text-center">
+                    <span id="timer-display" class="block text-2xl font-bold text-red-600 dark:text-red-400">30</span>
+                    <span class="text-sm text-gray-500 dark:text-gray-400">Seconds</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Typing Area Card -->
+        <div class="relative p-6 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border-2 border-blue-500/20 mb-6">
+            
+            <!-- Custom Text Input Area (Practice Mode) -->
+            <textarea id="custom-text-input" placeholder="Paste your text here to begin the Custom Practice Test." class="w-full p-4 border border-gray-300 dark:border-gray-700 rounded-lg dark:bg-gray-700 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 hidden"></textarea>
+            
+            <!-- Text Display Area (Both Modes) -->
+            <div id="typing-text-display" class="text-xl leading-relaxed select-none focus:outline-none p-4 min-h-[150px] overflow-hidden text-gray-700 dark:text-gray-300 transition-all cursor-text" tabindex="0">
+                <p>Select your test mode above (Timed or Practice) and click here to start typing.</p>
+            </div>
+
+            <!-- Hidden Input Field for Mobile/Focus -->
+            <input type="text" id="hidden-input" class="absolute opacity-0 pointer-events-none" aria-hidden="true" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+
+            <!-- Action Button -->
+            <div class="flex justify-center mt-4">
+                <button id="action-btn" class="flex items-center space-x-2 bg-blue-500 text-white px-6 py-2 rounded-full font-bold text-lg hover:bg-blue-600 transition-transform transform hover:scale-[1.02] shadow-lg shadow-blue-500/40">
+                    <span id="action-btn-text">Restart Test</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Modal -->
+        <div id="result-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+            <div class="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-2xl w-full max-w-md transform scale-100 transition-transform">
+                <h2 class="text-3xl font-bold text-center mb-6 text-blue-600 dark:text-blue-400" id="modal-title">Test Complete!</h2>
+
+                <div class="grid grid-cols-2 gap-4 text-lg">
+                    <div class="col-span-2 p-3 bg-blue-50 dark:bg-blue-900/50 rounded-lg text-center">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Words Per Minute (WPM)</p>
+                        <span id="final-wpm" class="text-5xl font-extrabold text-blue-700 dark:text-blue-300">0</span>
+                    </div>
+                    <!-- Display Total Time in Modal for Practice Mode -->
+                    <div id="modal-time-taken" class="p-3 bg-indigo-50 dark:bg-indigo-900/50 rounded-lg hidden">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Time Taken</p>
+                        <span id="final-time" class="text-3xl font-bold text-indigo-700 dark:text-indigo-300">0s</span>
+                    </div>
+
+                    <div class="p-3 bg-green-50 dark:bg-green-900/50 rounded-lg">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Accuracy</p>
+                        <span id="final-accuracy" class="text-3xl font-bold text-green-700 dark:text-green-300">0%</span>
+                    </div>
+                    <div class="p-3 bg-yellow-50 dark:bg-yellow-900/50 rounded-lg">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Mistakes</p>
+                        <span id="final-mistakes" class="text-3xl font-bold text-yellow-700 dark:text-yellow-300">0</span>
+                    </div>
+                    <div class="p-3 bg-purple-50 dark:bg-purple-900/50 rounded-lg">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Total Correct Chars</p>
+                        <span id="final-chars" class="text-3xl font-bold text-purple-700 dark:text-purple-300">0</span>
+                    </div>
+                    <div class="p-3 bg-red-50 dark:bg-red-900/50 rounded-lg">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Raw WPM</p>
+                        <span id="final-raw-wpm" class="text-3xl font-bold text-red-700 dark:text-red-300">0</span>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex justify-center space-x-4">
+                    <button id="close-modal-btn" class="bg-gray-300 dark:bg-gray-600 text-gray-800 dark:text-gray-100 px-6 py-2 rounded-full hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors font-semibold">Close</button>
+                    <button id="new-test-btn" class="bg-green-500 text-white px-6 py-2 rounded-full hover:bg-green-600 transition-colors font-semibold">New Test</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const appState = {
+            paragraphs: [
+                "The quick brown fox jumps over the lazy dog. This sentence is often used to test typefaces and to demonstrate the speed and accuracy of a typing machine.",
+                "Programming is the art of telling another human being what one wants the computer to do. Code is read much more often than it is written, so clarity is key.",
+                "A journey of a thousand miles begins with a single step. Even the most complex tasks can be accomplished by breaking them down into small, manageable parts.",
+                "The sun dipped below the horizon, painting the sky in vibrant hues of orange and purple. The silence of the evening was a stark contrast to the busy day.",
+                "To be or not to be, that is the question: Whether 'tis nobler in the mind to suffer the slings and arrows of outrageous fortune, or to take arms against a sea of troubles."
+            ],
+            // Note: The base text must not have a leading or trailing space for Array.join() to work correctly.
+            baseLongText: "Artificial intelligence (AI) represents the simulation of human intelligence processes by machines, especially computer systems. These processes include learning (the acquisition of information and rules for using the information), reasoning (using rules to reach approximate or definite conclusions), and self-correction. Modern AI systems are capable of performing tasks that once required human intervention, such as recognizing speech, making decisions, and translating languages. The applications of AI are rapidly expanding across virtually every industry, from healthcare and finance to transportation and education. Machine learning, a subset of AI, focuses on the development of programs that can access data and use it to learn for themselves. This is often achieved through neural networks, which are modeled after the human brain's structure and function, allowing for complex pattern recognition and prediction. The ethical implications of this technology, including data privacy, bias, and job displacement, are critical areas of ongoing research and debate as AI continues its integration into daily life.", 
+            
+            mode: 'timed', // 'timed' or 'practice'
+            textSource: 'auto', // 'auto' or 'custom'
+            pageLength: 2, // Used only for 'practice' mode, 'auto' source
+            
+            currentText: "",
+            charIndex: 0,
+            mistakes: 0,
+            timer: 30,
+            initialTimer: 30,
+            intervalId: null,
+            isTyping: false,
+            isFinished: false,
+            startTime: null,
+            endTime: null, // New for practice mode
+            totalTypedChars: 0,
+            correctTypedChars: 0,
+        };
+
+        // --- DOM Elements ---
+        const textDisplay = document.getElementById('typing-text-display');
+        const hiddenInput = document.getElementById('hidden-input');
+        const timerDisplay = document.getElementById('timer-display');
+        const wpmDisplay = document.getElementById('wpm-display');
+        const accuracyDisplay = document.getElementById('accuracy-display');
+        const timeOptions = document.querySelectorAll('.time-option');
+        const modeRadios = document.querySelectorAll('input[name="mode"]');
+        const practiceControls = document.getElementById('practice-controls');
+        const timedControls = document.getElementById('timed-controls');
+        const timerBox = document.getElementById('timer-box');
+        const actionBtn = document.getElementById('action-btn');
+        const actionBtnText = document.getElementById('action-btn-text');
+        const sourceOptions = document.querySelectorAll('.source-option');
+        const lengthOptions = document.querySelectorAll('.length-option');
+        const customTextInput = document.getElementById('custom-text-input');
+        const longTextOptionsDiv = document.getElementById('long-text-options');
+        const resultModal = document.getElementById('result-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const newTestBtn = document.getElementById('new-test-btn');
+        const themeToggle = document.getElementById('theme-toggle');
+        const modalTimeTaken = document.getElementById('modal-time-taken');
+
+
+        // --- Core Text Loading Functions ---
+
+        /**
+         * Generates long text by repeating the base text, ensuring spaces are added 
+         * between concatenated blocks. Uses Array.join() for guaranteed spacing.
+         */
+        function generateLongText(pages) {
+            const repetitions = pages * 4;
+            // Create an array where each element is the baseLongText
+            const textBlocks = Array(repetitions).fill(appState.baseLongText);
+            // Join the array elements using a single space as the separator
+            return textBlocks.join(' ');
+        }
+
+        /**
+         * Loads text based on the current mode and source selection.
+         */
+        function loadText() {
+            let textToLoad = "";
+
+            if (appState.mode === 'timed') {
+                // Pick a random short paragraph for Timed Mode
+                const randomIndex = Math.floor(Math.random() * appState.paragraphs.length);
+                textToLoad = appState.paragraphs[randomIndex];
+            } else if (appState.mode === 'practice') {
+                if (appState.textSource === 'auto') {
+                    // Load multi-page text
+                    textToLoad = generateLongText(appState.pageLength);
+                } else if (appState.textSource === 'custom') {
+                    // Load text from the input area
+                    textToLoad = customTextInput.value.trim();
+                    if (textToLoad.length === 0) {
+                        textDisplay.innerHTML = '<p class="text-red-500">Please paste your custom text into the box above before starting the test.</p>';
+                        appState.currentText = "";
+                        return;
+                    }
+                }
+            }
+
+            appState.currentText = textToLoad;
+
+            // Render the text character by character
+            textDisplay.innerHTML = '';
+            appState.currentText.split('').forEach((char, index) => {
+                const span = document.createElement('span');
+                
+                // CRITICAL FIX: Use &nbsp; for space characters to prevent browser whitespace collapsing
+                if (char === ' ') {
+                    span.innerHTML = '&nbsp;';
+                } else {
+                    span.textContent = char;
+                }
+                
+                if (index === 0) {
+                    span.classList.add('current');
+                }
+                textDisplay.appendChild(span);
+            });
+
+            // Set focus and state
+            textDisplay.focus();
+            hiddenInput.focus();
+            appState.charIndex = 0;
+            textDisplay.scrollTop = 0;
+        }
+
+        // --- State and UI Management ---
+
+        /**
+         * Updates the UI to reflect the current test mode (Timed vs. Practice).
+         */
+        function updateModeUI() {
+            const isTimed = appState.mode === 'timed';
+            const isCustom = appState.mode === 'practice' && appState.textSource === 'custom';
+
+            // Show/Hide Controls
+            timedControls.classList.toggle('hidden', !isTimed);
+            practiceControls.classList.toggle('hidden', isTimed);
+            timerBox.classList.toggle('hidden', !isTimed);
+
+            // Show/Hide Custom Input
+            customTextInput.classList.toggle('hidden', !isCustom);
+            textDisplay.classList.toggle('hidden', isCustom); // Hide display while user inputs text
+
+            // Update Action Button Text
+            actionBtnText.textContent = isTimed ? 'Restart Test' : 'Restart / Submit Test';
+            
+            // For custom mode, the action button immediately restarts. For auto-practice, it submits/restarts.
+            // For Timed, it always restarts.
+            actionBtn.removeEventListener('click', submitPracticeTest);
+            actionBtn.addEventListener('click', isTimed ? resetTest : (appState.isTyping ? submitPracticeTest : resetTest));
+
+            // Set initial stats display
+            timerDisplay.textContent = isTimed ? appState.initialTimer : '--';
+            wpmDisplay.textContent = 0;
+            accuracyDisplay.textContent = '100%';
+
+            // Rerun reset
+            resetTest();
+        }
+
+        /**
+         * Resets the game state and UI to start a new test.
+         */
+        function resetTest() {
+            clearInterval(appState.intervalId);
+            appState.charIndex = 0;
+            appState.mistakes = 0;
+            appState.isTyping = false;
+            appState.isFinished = false;
+            appState.timer = appState.initialTimer;
+            appState.startTime = null;
+            appState.endTime = null;
+            appState.totalTypedChars = 0;
+            appState.correctTypedChars = 0;
+
+            timerDisplay.textContent = appState.mode === 'timed' ? appState.initialTimer : '--';
+            wpmDisplay.textContent = 0;
+            accuracyDisplay.textContent = '100%';
+            hiddenInput.value = '';
+            resultModal.classList.add('hidden');
+            
+            // Only load text if we're not in the custom text input phase
+            if (!(appState.mode === 'practice' && appState.textSource === 'custom')) {
+                loadText();
+                textDisplay.classList.remove('hidden');
+            } else {
+                textDisplay.innerHTML = '<p>Click here to begin typing after pasting your custom text.</p>';
+            }
+        }
+        
+        // --- Timer and Calculation Logic ---
+
+        /**
+         * Calculates and displays the final WPM and Accuracy for the modal.
+         */
+        function calculateAndDisplayFinalResults(timeUsedSeconds) {
+            // Determine time used for WPM calculation
+            const timeInMinutes = timeUsedSeconds / 60;
+
+            // WPM = (Correct Characters / 5) / Time in Minutes
+            const wpm = timeInMinutes > 0 ? Math.round((appState.correctTypedChars / 5) / timeInMinutes) : 0;
+            const rawWpm = timeInMinutes > 0 ? Math.round((appState.totalTypedChars / 5) / timeInMinutes) : 0;
+            const accuracy = appState.totalTypedChars > 0 ? Math.round((appState.correctTypedChars / appState.totalTypedChars) * 100) : 100;
+
+            // Update Result Modal
+            document.getElementById('final-wpm').textContent = wpm;
+            document.getElementById('final-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('final-mistakes').textContent = appState.mistakes;
+            document.getElementById('final-chars').textContent = appState.correctTypedChars;
+            document.getElementById('final-raw-wpm').textContent = rawWpm;
+            
+            if (appState.mode === 'practice') {
+                modalTimeTaken.classList.remove('hidden');
+                document.getElementById('final-time').textContent = `${timeUsedSeconds.toFixed(1)}s`;
+                document.getElementById('modal-title').textContent = "Practice Complete!";
+            } else {
+                modalTimeTaken.classList.add('hidden');
+                document.getElementById('modal-title').textContent = "Timed Test Complete!";
+            }
+
+            // Show modal
+            resultModal.classList.remove('hidden');
+        }
+
+        /**
+         * Updates the real-time WPM and Accuracy displays.
+         */
+        function updateRealtimeStats() {
+             if (!appState.isTyping || !appState.startTime) return;
+
+             const currentTime = Date.now();
+             const timeElapsedSeconds = (currentTime - appState.startTime) / 1000;
+             const timeInMinutes = timeElapsedSeconds / 60;
+
+             // WPM calculation based on elapsed time for real-time feedback
+             const wpm = timeInMinutes > 0 ? Math.round((appState.correctTypedChars / 5) / timeInMinutes) : 0;
+             const accuracy = appState.totalTypedChars > 0 ? Math.round((appState.correctTypedChars / appState.totalTypedChars) * 100) : 100;
+
+             wpmDisplay.textContent = wpm;
+             accuracyDisplay.textContent = `${accuracy}%`;
+        }
+
+        /**
+         * Starts the timer countdown (Timed Mode only).
+         */
+        function startTimer() {
+            appState.isTyping = true;
+            appState.startTime = Date.now();
+            appState.timer = appState.initialTimer;
+            timerDisplay.textContent = appState.timer;
+
+            appState.intervalId = setInterval(() => {
+                appState.timer--;
+                timerDisplay.textContent = appState.timer;
+
+                updateRealtimeStats();
+
+                if (appState.timer <= 0) {
+                    endTest();
+                }
+            }, 1000);
+        }
+
+        /**
+         * Stops the timer and shows final results (Timed Mode only).
+         */
+        function endTest() {
+            if (appState.isFinished) return;
+            appState.isFinished = true;
+            appState.isTyping = false;
+            clearInterval(appState.intervalId);
+
+            // Hide cursor
+            const charSpans = textDisplay.querySelectorAll('span');
+            if (charSpans[appState.charIndex]) {
+                 charSpans[appState.charIndex].classList.remove('current');
+            }
+
+            // Time used for WPM in Timed Mode is always the full initial limit
+            calculateAndDisplayFinalResults(appState.initialTimer);
+        }
+
+        /**
+         * Finalizes the test and shows results (Practice Mode only).
+         */
+        function submitPracticeTest() {
+            if (appState.isFinished) {
+                resetTest(); // If already finished, clicking submit acts as restart
+                return;
+            }
+            if (!appState.isTyping) {
+                // If not typing, click acts as restart
+                resetTest();
+                return;
+            }
+
+            appState.isFinished = true;
+            appState.isTyping = false;
+            appState.endTime = Date.now();
+
+            // Calculate time elapsed
+            const timeElapsedSeconds = (appState.endTime - appState.startTime) / 1000;
+            
+            // Hide cursor
+            const charSpans = textDisplay.querySelectorAll('span');
+            if (charSpans[appState.charIndex]) {
+                 charSpans[appState.charIndex].classList.remove('current');
+            }
+
+            // Time used for WPM in Practice Mode is the time taken
+            calculateAndDisplayFinalResults(timeElapsedSeconds);
+        }
+
+        // --- Input Handling ---
+
+        /**
+         * Handles user typing input.
+         */
+        function handleInput(e) {
+            if (appState.isFinished || e.ctrlKey || e.altKey || e.metaKey || ['Shift', 'Tab', 'CapsLock', 'F1', 'F2', 'Escape'].includes(e.key)) {
+                return;
+            }
+
+            // 1. Handle Backspace
+            if (e.key === 'Backspace') {
+                if (appState.charIndex > 0) {
+                    const charSpans = textDisplay.querySelectorAll('span');
+                    const currentSpan = charSpans[appState.charIndex] || charSpans[charSpans.length - 1];
+                    const prevSpan = charSpans[appState.charIndex - 1];
+
+                    currentSpan.classList.remove('current');
+                    prevSpan.classList.remove('correct', 'incorrect');
+                    prevSpan.classList.add('current');
+
+                    appState.charIndex--;
+                }
+                return;
+            }
+
+            // 2. Start the test immediately on the first valid key press
+            if (!appState.isTyping && appState.charIndex === 0 && appState.currentText.length > 0) {
+                if (appState.mode === 'timed') {
+                    startTimer();
+                } else if (appState.mode === 'practice') {
+                    appState.isTyping = true;
+                    appState.startTime = Date.now();
+                }
+            }
+
+            if (!appState.isTyping) return;
+            
+            const typedChar = e.key;
+            const expectedChar = appState.currentText[appState.charIndex];
+            const charSpans = textDisplay.querySelectorAll('span');
+            const currentSpan = charSpans[appState.charIndex];
+
+
+            // 3. Process standard character input
+            if (appState.charIndex < appState.currentText.length) {
+                appState.totalTypedChars++;
+
+                // Remove the previous cursor position styling
+                currentSpan.classList.remove('current');
+
+                if (typedChar === expectedChar) {
+                    currentSpan.classList.add('correct');
+                    appState.correctTypedChars++;
+                } else {
+                    currentSpan.classList.add('incorrect');
+                    appState.mistakes++;
+                }
+
+                appState.charIndex++;
+
+                // Move cursor to the next character
+                const nextSpan = charSpans[appState.charIndex];
+                if (nextSpan) {
+                    nextSpan.classList.add('current');
+
+                    // Scroll the text display to keep the current character visible
+                    const displayRect = textDisplay.getBoundingClientRect();
+                    const cursorRect = nextSpan.getBoundingClientRect();
+                    if (cursorRect.bottom > displayRect.bottom || cursorRect.top < displayRect.top) {
+                         // Scroll to keep the cursor visible
+                         textDisplay.scrollTop += (cursorRect.top - displayRect.top) - (displayRect.height / 3) + 10;
+                    }
+                }
+
+                // 4. End-of-Paragraph/Text Logic
+                if (appState.charIndex === appState.currentText.length) {
+                    if (appState.mode === 'timed') {
+                        // In Timed Mode, load a new paragraph if time is running
+                        if (appState.isTyping) {
+                            loadText(); // loads a new random short paragraph
+                        }
+                    } else if (appState.mode === 'practice') {
+                        // In Practice Mode, automatically submit the test when the end is reached
+                        submitPracticeTest();
+                    }
+                }
+            }
+
+            // Update real-time stats after every valid key press
+            updateRealtimeStats();
+        }
+
+
+        // --- Event Listeners Initialization ---
+
+        // Mode Radio Selector
+        modeRadios.forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                appState.mode = e.target.value;
+                appState.textSource = (appState.mode === 'practice') ? 'auto' : 'auto'; // Reset source when switching mode
+                updateModeUI();
+            });
+        });
+
+        // Time Option Selector (Timed Mode)
+        timeOptions.forEach(button => {
+            button.addEventListener('click', (e) => {
+                const newTime = parseInt(e.currentTarget.dataset.time);
+                appState.initialTimer = newTime;
+                appState.timer = newTime;
+
+                // Update UI styling
+                timeOptions.forEach(btn => {
+                    btn.classList.remove('bg-blue-500', 'text-white', 'hover:bg-blue-600', 'shadow-md');
+                    btn.classList.add('bg-blue-100', 'text-blue-700', 'dark:bg-blue-900', 'dark:text-blue-200', 'hover:bg-blue-200', 'dark:hover:bg-blue-700', 'shadow-sm');
+                });
+                e.currentTarget.classList.remove('bg-blue-100', 'text-blue-700', 'dark:bg-blue-900', 'dark:text-blue-200', 'hover:bg-blue-200', 'dark:hover:bg-blue-700', 'shadow-sm');
+                e.currentTarget.classList.add('bg-blue-500', 'text-white', 'hover:bg-blue-600', 'shadow-md');
+
+                resetTest();
+            });
+        });
+
+        // Practice Text Source Selector
+        sourceOptions.forEach(button => {
+            button.addEventListener('click', (e) => {
+                const newSource = e.currentTarget.dataset.source;
+                appState.textSource = newSource;
+                
+                // Update UI styling
+                sourceOptions.forEach(btn => {
+                    btn.classList.remove('bg-blue-500', 'text-white', 'hover:bg-blue-600', 'shadow-md');
+                    btn.classList.add('bg-blue-100', 'text-blue-700', 'dark:bg-blue-900', 'dark:text-blue-200', 'hover:bg-blue-200', 'dark:hover:bg-blue-700', 'shadow-sm');
+                });
+                e.currentTarget.classList.remove('bg-blue-100', 'text-blue-700', 'dark:bg-blue-900', 'dark:text-blue-200', 'hover:bg-blue-200', 'dark:hover:bg-blue-700', 'shadow-sm');
+                e.currentTarget.classList.add('bg-blue-500', 'text-white', 'hover:bg-blue-600', 'shadow-md');
+
+                // Toggle visibility of length options
+                longTextOptionsDiv.classList.toggle('hidden', newSource !== 'auto');
+                
+                updateModeUI(); // Re-render to show/hide text areas
+            });
+        });
+        
+        // Practice Text Length Selector
+        lengthOptions.forEach(button => {
+            button.addEventListener('click', (e) => {
+                appState.pageLength = parseInt(e.currentTarget.dataset.pages);
+
+                // Update UI styling
+                lengthOptions.forEach(btn => {
+                    btn.classList.remove('bg-blue-500', 'text-white', 'hover:bg-blue-600', 'shadow-md');
+                    btn.classList.add('bg-blue-100', 'text-blue-700', 'dark:bg-blue-900', 'dark:text-blue-200', 'hover:bg-blue-200', 'dark:hover:bg-blue-700', 'shadow-sm');
+                });
+                e.currentTarget.classList.remove('bg-blue-100', 'text-blue-700', 'dark:bg-blue-900', 'dark:text-blue-200', 'hover:bg-blue-200', 'dark:hover:bg-blue-700', 'shadow-sm');
+                e.currentTarget.classList.add('bg-blue-500', 'text-white', 'hover:bg-blue-600', 'shadow-md');
+
+                resetTest();
+            });
+        });
+        
+        // Custom Text Input changes
+        customTextInput.addEventListener('input', resetTest);
+
+
+        // Main typing event listener
+        document.addEventListener('keydown', (e) => {
+            // Do not process keys if a button is focused or in custom text input field
+            if (e.target.tagName === 'BUTTON' || (e.target === customTextInput)) {
+                return;
+            }
+
+            // Only handle keys that are relevant to typing
+            if (e.key.length === 1 || e.key === 'Backspace' || e.key === ' ') {
+                // Prevent default browser behavior if typing in the display area
+                if (e.target === textDisplay || e.target === hiddenInput || appState.isTyping) {
+                    e.preventDefault(); 
+                }
+                handleInput(e);
+            }
+        });
+
+        // Action Button Handler (Submit/Restart)
+        actionBtn.addEventListener('click', () => {
+             if (appState.mode === 'timed' || appState.isFinished) {
+                 // Timed mode always restarts, or if practice mode is finished, it restarts
+                 resetTest();
+             } else if (appState.mode === 'practice' && appState.isTyping) {
+                 // Practice mode in progress: submit
+                 submitPracticeTest();
+             } else {
+                 // Practice mode not started (custom or auto): restart/start from beginning
+                 resetTest();
+             }
+        });
+
+        // Modal and Focus Handlers
+        closeModalBtn.addEventListener('click', () => resultModal.classList.add('hidden'));
+        newTestBtn.addEventListener('click', resetTest);
+
+        textDisplay.addEventListener('click', () => {
+            if (appState.currentText.length > 0) {
+                hiddenInput.focus();
+            }
+        });
+
+        // Dark/Light Mode Toggle
+        themeToggle.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            document.getElementById('sun-icon').classList.toggle('hidden', isDark);
+            document.getElementById('moon-icon').classList.toggle('hidden', !isDark);
+        });
+
+        // Initial setup on window load
+        window.onload = function() {
+            // Set the correct icon on load
+            const isDark = document.documentElement.classList.contains('dark');
+            document.getElementById('sun-icon').classList.toggle('hidden', !isDark);
+            document.getElementById('moon-icon').classList.toggle('hidden', isDark);
+
+            updateModeUI(); // Start in Timed mode (default)
+        };
+
+    </script>
+</body>
+</html>
